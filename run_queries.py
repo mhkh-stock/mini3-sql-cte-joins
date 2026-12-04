@@ -11,6 +11,11 @@ Asserts (exit 1 on failure):
   - Q06: buckets sum to 12 customers
   - Q08: 7 same-city pairs
   - Q09: category shares sum to 100% (within 0.05 rounding)
+  - .gitignore ignores the built data/demo.db (the README promises
+    it is never uploaded); a "!data/demo.db" exception would
+    silently un-ignore it
+  - the suite ran its full size (floor check, so checks can never
+    silently go missing)
 """
 import sqlite3
 import sys
@@ -18,9 +23,12 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 fails = []
+total = 0
 
 
 def check(name, cond, detail=""):
+    global total
+    total += 1
     print(f"{'PASS' if cond else 'FAIL'}: {name} {detail}")
     if not cond:
         fails.append(name)
@@ -76,6 +84,17 @@ def main():
     check("Q09 shares sum to ~100", abs(shares - 100.0) <= 0.05, f"({shares})")
     check("Q04 first orders = 10", len(results["04"][1]) == 10)
     check("Q10 biggest orders = 10", len(results["10"][1]) == 10)
+    # .gitignore must keep the built database out of the repo: the
+    # README promises data/demo.db is never uploaded, so the ignore
+    # rule must actually cover it.
+    gitignore = (BASE / ".gitignore").read_text().splitlines()
+    check("gitignore ignores the built demo.db",
+          "*.db" in gitignore
+          and not any(line.strip() == "!data/demo.db"
+                      for line in gitignore))
+    # Floor check: locks the suite size so checks can never silently
+    # go missing (12 original + 1 gitignore = 13 before this one).
+    check("suite: at least 13 checks ran", total >= 13)
     con.close()
     print("\nall checks passed" if not fails else f"\n{len(fails)} failures")
     return 1 if fails else 0

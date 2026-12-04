@@ -49,6 +49,10 @@ SQLite 3.45.1.
 
 ## Verification (done before delivery)
 
+- `python3 run_queries.py` — 14 checks, all passing: base counts,
+  every headline figure in the table above, Q06 buckets summing to
+  12, per-category shares summing to 100.01%, and the .gitignore
+  keeping the built database out of the repo.
 - All 10 files execute against `data/demo.db` with no errors
   (one real bug found and fixed during verification: query 06 used
   `COUNT(*)` on a LEFT JOIN, which counted the NULL row and showed
