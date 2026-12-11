@@ -12,9 +12,9 @@ WITH order_totals AS (
 customer_totals AS (
     SELECT o.customer_id,
            COUNT(o.order_id) AS order_count,
-           SUM(ot.order_total) AS total_spent
+           COALESCE(SUM(ot.order_total), 0) AS total_spent
     FROM orders AS o
-    JOIN order_totals AS ot ON ot.order_id = o.order_id
+    LEFT JOIN order_totals AS ot ON ot.order_id = o.order_id
     GROUP BY o.customer_id
 )
 SELECT c.customer_id, c.name, c.city,

@@ -39,17 +39,17 @@ SQLite 3.45.1.
 | `sql/01_customers_never_ordered.sql` | Who signed up but never bought? | LEFT JOIN anti-join (`IS NULL`) | 2 rows: Hira Shah (Peshawar), Danish Iqbal (Quetta) |
 | `sql/02_products_never_sold.sql` | Which catalogue items earn nothing? | Same anti-join, other side | 1 row: Bluetooth Speaker |
 | `sql/03_monthly_revenue_with_zero_months.sql` | What did each month earn, including dead months? | Months "spine" CTE + LEFT JOIN | 7 rows; Jul 2026 = 0; months sum to 346,800 |
-| `sql/04_first_order_per_customer.sql` | What was each customer's first order? | Aggregate in CTE, join back for the full row | 10 rows, one per ordering customer |
+| `sql/04_first_order_per_customer.sql` | What was each customer's first order? | ROW_NUMBER tie-break (earliest date, then lowest order_id) | 10 rows, one per ordering customer |
 | `sql/05_customer_order_summary.sql` | How much has each customer spent in total? | Aggregate before joining; LEFT JOIN keeps zero-spenders | 12 rows; #1 Ayesha Khan PKR 56,700; sum 346,800 |
 | `sql/06_customers_by_order_bucket.sql` | How many customers are one-time, repeat, loyal? | Bucket CTE + spine (empty buckets stay visible) | 0 orders: 2, 1 order: 0, 2–3 orders: 7, 4+ orders: 3 |
 | `sql/07_multi_category_orders.sql` | Which baskets mix categories? | CTE + `HAVING COUNT(DISTINCT …) > 1` | 15 orders |
 | `sql/08_same_city_pairs.sql` | Which customers share a city? | Self-join with `a.id < b.id` (no duplicates, no self-pairs) | 7 pairs |
 | `sql/09_category_revenue_share.sql` | What share of revenue is each category? | CTE grand total + CROSS JOIN | 4 rows; Kitchen 30.57%, Furniture 30.45%, Electronics 29.99%, Stationery 9.00%; rounded shares sum to 100.01% |
-| `sql/10_biggest_order_per_customer.sql` | What was each customer's biggest single order? | MAX in CTE, join back for the order | 10 rows; biggest: Usman Tariq, order 11, PKR 20,400 |
+| `sql/10_biggest_order_per_customer.sql` | What was each customer's biggest single order? | ROW_NUMBER tie-break (biggest total, then earliest order) | 10 rows; biggest: Usman Tariq, order 11, PKR 20,400 |
 
 ## Verification (done before delivery)
 
-- `python3 run_queries.py` — 14 checks, all passing: base counts,
+- `python3 run_queries.py` — 18 checks, all passing: base counts,
   every headline figure in the table above, Q06 buckets summing to
   12, per-category shares summing to 100.01%, and the .gitignore
   keeping the built database out of the repo.
@@ -71,11 +71,10 @@ SQLite 3.45.1.
 
 - SAMPLE / DEMO data only — fictional shop, Jan–Jun 2026 plus a
   zero-sales Jul 2026 supplied by query 03's spine, SQLite only.
-- Queries 04 and 10 join an aggregate back to its source rows with
-  no tie-breaker: this data has no ties (no customer has two orders
-  on the same earliest date, or two orders with the same biggest
-  total), so each returns exactly 10 rows — but on tied data the
-  join-back would return both tied rows.
+- Queries 04 and 10 return exactly one row per ordering customer:
+  ties (two orders on the same earliest date, or two orders with
+  the same biggest total) break by earliest date, then lowest
+  order_id, so tied data cannot duplicate a customer.
 - Query 06's "1 order" bucket is empty in this data (0 customers);
   the spine keeps it visible on purpose, so the report shows the
   gap instead of hiding it.

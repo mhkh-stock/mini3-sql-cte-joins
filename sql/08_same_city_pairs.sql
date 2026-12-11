@@ -5,5 +5,5 @@
 SELECT a.name AS customer_a, b.name AS customer_b, a.city
 FROM customers AS a
 JOIN customers AS b
-  ON b.city = a.city AND b.customer_id > a.customer_id
+  ON lower(trim(b.city)) = lower(trim(a.city)) AND b.customer_id > a.customer_id
 ORDER BY a.city, a.name;

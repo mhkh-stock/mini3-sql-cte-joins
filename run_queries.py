@@ -93,8 +93,27 @@ def main():
           and not any(line.strip() == "!data/demo.db"
                       for line in gitignore))
     # Floor check: locks the suite size so checks can never silently
-    # go missing (12 original + 1 gitignore = 13 before this one).
-    check("suite: at least 13 checks ran", total >= 13)
+    # go missing (13 before the 4 variant checks + this one = 18).
+    var = sqlite3.connect(":memory:")
+    con.backup(var)
+    var.execute("INSERT INTO orders VALUES (900, 1, '2026-08-05')")
+    var.execute("INSERT INTO order_items VALUES (900, 900, 1, 1, 1000)")
+    var.execute("INSERT INTO orders VALUES (901, 1, '2026-08-06')")  # empty order
+    var.execute("INSERT INTO products VALUES (99, 'Unsold New', 'NewCat', 1000)")
+    def vq(fn):
+        return var.execute((BASE / "sql" / fn).read_text()).fetchall()
+    check("variant: Q03 spine follows data to Aug + Sep zero month",
+          dict((r[0], r[1]) for r in vq("03_monthly_revenue_with_zero_months.sql")).get("2026-08") == 1000
+          and dict((r[0], r[1]) for r in vq("03_monthly_revenue_with_zero_months.sql")).get("2026-09") == 0)
+    check("variant: Q05 counts the empty order",
+          [r for r in vq("05_customer_order_summary.sql") if r[0] == 1][0][3] == 6)
+    check("variant: Q09 includes unsold new category at 0",
+          any(r[0] == "NewCat" and r[1] == 0 for r in vq("09_category_revenue_share.sql")))
+    check("variant: Q04/Q10 still one row per ordering customer",
+          len(vq("04_first_order_per_customer.sql")) == 10
+          and len(vq("10_biggest_order_per_customer.sql")) == 10)
+    var.close()
+    check("suite: at least 17 checks ran", total >= 17)
     con.close()
     print("\nall checks passed" if not fails else f"\n{len(fails)} failures")
     return 1 if fails else 0

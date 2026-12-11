@@ -5,16 +5,16 @@
 -- exactly 100%; the 2-decimal display rounds to 100.01%.
 WITH category_revenue AS (
     SELECT p.category,
-           SUM(oi.quantity * oi.unit_price_at_sale) AS revenue
-    FROM order_items AS oi
-    JOIN products AS p ON p.product_id = oi.product_id
+           COALESCE(SUM(oi.quantity * oi.unit_price_at_sale), 0) AS revenue
+    FROM products AS p
+    LEFT JOIN order_items AS oi ON oi.product_id = p.product_id
     GROUP BY p.category
 ),
 grand AS (
     SELECT SUM(revenue) AS total FROM category_revenue
 )
 SELECT cr.category, cr.revenue AS revenue_pkr,
-       ROUND(100.0 * cr.revenue / g.total, 2) AS share_pct
+       ROUND(100.0 * cr.revenue / NULLIF(g.total, 0), 2) AS share_pct
 FROM category_revenue AS cr
 CROSS JOIN grand AS g
 ORDER BY cr.revenue DESC;
